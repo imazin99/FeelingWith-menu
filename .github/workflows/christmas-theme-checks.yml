@@ -1,0 +1,44 @@
+name: Christmas Theme Checks
+
+on:
+  push:
+    branches:
+      - christmas-2027-theme
+  pull_request:
+    branches:
+      - main
+      - christmas-2027-theme
+
+permissions:
+  contents: read
+
+concurrency:
+  group: christmas-theme-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-browser:
+    name: Unit + Chromium browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run dashboard, public-theme, and live-preview browser tests
+        run: npm run test:browser:all

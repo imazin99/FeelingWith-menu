@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Explore the Feeling With café menu. Discover our coffee, drinks, and favorites, and find something made just for you." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#260707" />
+    <link rel="canonical" href="https://feeling-with-menu.vercel.app/" />
+    <title>Feeling With | Café Menu</title>
+
+    <!-- Favicons and home-screen icon -->
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/images/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/images/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" sizes="180x180" />
+
+    <!-- Open Graph: previews when the menu is shared on social platforms -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Feeling With" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://feeling-with-menu.vercel.app/" />
+    <meta property="og:title" content="Feeling With | Café Menu" />
+    <meta property="og:description" content="Explore the Feeling With café menu. Discover our coffee, drinks, and favorites, and find something made just for you." />
+    <meta property="og:image" content="https://feeling-with-menu.vercel.app/images/feeling-with-og.png" />
+    <meta property="og:image:secure_url" content="https://feeling-with-menu.vercel.app/images/feeling-with-og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Feeling With café menu — A warm cup, made just for you." />
+
+    <!-- Twitter / X share card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Feeling With | Café Menu" />
+    <meta name="twitter:description" content="Explore the Feeling With café menu. Discover our coffee, drinks, and favorites, and find something made just for you." />
+    <meta name="twitter:image" content="https://feeling-with-menu.vercel.app/images/feeling-with-og.png" />
+    <meta name="twitter:image:alt" content="Feeling With café menu — A warm cup, made just for you." />
+
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"CafeOrCoffeeShop","name":"Feeling With","url":"https://feeling-with-menu.vercel.app/","image":"https://feeling-with-menu.vercel.app/images/feeling-with-og.png","description":"Explore the Feeling With café menu. Discover our coffee, drinks, and favorites, and find something made just for you.","hasMenu":"https://feeling-with-menu.vercel.app/"}</script>
+    <link rel="stylesheet" href="/css/menu.css" />
+  </head>
+  <body>
+    <script src="/js/imageFallbacks.js"></script>
+    <!-- New in Batch 4 (Public Theme Application): a single, shared,
+         fixed, full-viewport canvas for the optional decorative effect
+         (snowfall/confetti/sparkle). `pointer-events: none` (menu.css) so
+         it can never intercept scrolling/taps/clicks or sit above the
+         Quick View modal; empty/inert whenever no theme (or a theme with
+         effect:'none') is active — see themeEffects.js. -->
+    <canvas id="theme-effect-canvas" aria-hidden="true"></canvas>
+
+    <!-- Hero: the first screen. Logo/name/tagline come from the public
+         settings API (menu.js) — nothing here is hardcoded branding. -->
+    <section class="hero" id="hero-section">
+      <div class="hero-inner">
+        <img id="brand-logo" class="hero-logo" alt="Logo" hidden />
+        <h1 id="brand-name" class="hero-name">Feeling With</h1>
+        <p id="brand-tagline" class="hero-tagline" hidden></p>
+        <!-- id added for Batch 4 (Public Theme Application): a theme's
+             heroHeadline, when present, overrides this text via
+             textContent only (never innerHTML — see themeEngine.js); its
+             ORIGINAL text is read once at load and restored whenever no
+             theme (or no heroHeadline) is active, so the default design
+             is still exactly this line, untouched, when no theme applies. -->
+        <p id="hero-headline" class="hero-headline">A warm cup, made just for you.</p>
+        <!-- New in Batch 4: only a theme's heroSubtext ever populates
+             this element; it stays hidden and empty otherwise, so the
+             default design is unaffected by its mere presence in the
+             markup. -->
+        <p id="theme-hero-subtext" class="hero-subtext" hidden></p>
+        <div class="hero-actions">
+          <button type="button" class="hero-btn hero-btn-primary" id="hero-view-menu">View Menu</button>
+          <button type="button" class="hero-btn hero-btn-secondary" id="hero-spin-wheel">Let Us Choose For You</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="christmas-season-divider" aria-label="Christmas 2027 Winter Specials">Christmas 2027 · Winter Specials</div>
+
+    <!-- Manually-curated Top Sellers (owner-approved enhancement): a
+         featured-products showcase, positioned directly after the Hero
+         and before Category browsing, per the brief. Never rendered as —
+         or claimed to be — automatically calculated sales figures. -->
+    <section class="top-sellers-section" id="top-sellers-section" hidden>
+      <h2 class="section-title">Top Sellers</h2>
+      <p class="top-sellers-intro">Hand-picked favorites from our menu.</p>
+      <div id="top-sellers-root" class="top-sellers-root"></div>
+    </section>
+
+    <!-- Category cards: the primary category presentation (brief sec. 3). -->
+    <section class="categories-section" id="categories-section">
+      <h2 class="section-title">Browse by Category</h2>
+      <div id="category-cards" class="category-cards"></div>
+    </section>
+
+    <!-- Full menu: search + sticky quick-jump nav + per-category grids. -->
+    <section class="menu-section-wrap" id="menu-section">
+      <div class="search-bar-wrap">
+        <div class="search-bar">
+          <input type="search" id="menu-search" class="search-input" placeholder="Search the menu…" aria-label="Search the menu" />
+          <button type="button" class="search-clear-btn" id="menu-search-clear" hidden>Clear</button>
+        </div>
+      </div>
+
+      <nav id="category-nav" class="category-nav" aria-label="Jump to category"></nav>
+
+      <main id="menu-root" class="menu-root"></main>
+    </section>
+
+    <!-- Recommendation wheel (display-only; never creates an order). -->
+    <section class="wheel-section" id="wheel-section">
+      <h2 class="section-title">Let Us Choose For You</h2>
+      <p class="wheel-intro">Can't decide? Spin the wheel for a random pick from today's menu.</p>
+      <div id="wheel-root" class="wheel-root"></div>
+    </section>
+
+    <footer class="menu-footer">
+      <div id="footer-contact" class="footer-contact"></div>
+      <div id="footer-social" class="footer-social"></div>
+    </footer>
+
+    <div id="quick-view-root"></div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/money.js"></script>
+    <script src="/js/wheelMath.js"></script>
+    <script src="/js/menuCollapse.js"></script>
+    <script src="/js/menuApi.js"></script>
+    <script src="/js/themeValidation.js"></script>
+    <script src="/js/themeEffects.js"></script>
+    <script src="/js/themeEngine.js"></script>
+    <!-- Batch 5 (Live Preview): both fully inert in normal production use
+         (see each file's own header comment) — only active when this page
+         is loaded, embedded, with ?themePreview=1 by the dashboard's Theme
+         Editor. Loaded after themeEngine.js/themeValidation.js (reused,
+         not reimplemented) and before menu.js, since menu.js checks the
+         preview-mode flag these set. -->
+    <script src="/js/themePreviewProtocol.js"></script>
+    <script src="/js/themePreviewReceiver.js"></script>
+    <script src="/js/menu.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1685 @@
+/* Feeling With — Public Customer Menu
+   Same approved palette as the admin dashboard (Phase 03), kept in its own
+   stylesheet so this page never depends on or affects main.css / the
+   dashboard's layout. Mobile-first; logical properties used throughout so
+   a future `dir="rtl"` page (set dynamically in menu.js from the public
+   settings) flips correctly without any left/right rewrites. */
+
+:root {
+  --primary: #260707;
+  --secondary: #3a0d0d;
+  --gold: #d9a441;
+  --gold-light: #f1d28a;
+  --bg: #f8f3ea;
+  --card-dark: #451515;
+  --rose: #9b6262;
+
+  --text-on-dark: #f8f3ea;
+  --text-on-light: #2a1a1a;
+  --text-muted: #8a7568;
+  --border: #e4d9c7;
+  --danger: #b43b3b;
+
+  --radius: 12px;
+  --shadow: 0 4px 18px rgba(38, 7, 7, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--bg);
+  color: var(--text-on-light);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Batch 4: Seasonal Theme — page background image ----------
+   `--theme-page-bg-image` is only ever set by themeEngine.js, and only
+   after the image has been confirmed loadable (see themeEngine.js's
+   preloadImage). `theme-has-background-image` is likewise only added once
+   that happens, so with no active theme (or a theme with no
+   backgroundImageUrl) this whole block is inert and `body`'s plain
+   `background: var(--bg)` above is the only thing in effect. */
+body.theme-has-background-image {
+  background-image: var(--theme-page-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 639px) {
+  /* `background-attachment: fixed` is a known janky/laggy scroll
+     performance trap on many mobile browsers — plain scroll-with-content
+     is used on small viewports instead. */
+  body.theme-has-background-image {
+    background-attachment: scroll;
+  }
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* The UA stylesheet's `[hidden] { display: none }` rule is lower-priority
+   than ANY author rule regardless of specificity, so the blanket `img`
+   rule above silently un-hides a hidden <img> (e.g. #brand-logo before a
+   logoUrl is known, or if branding never loads at all). Restated here as
+   an author rule so `hidden` always wins again. */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  /* The storefront photograph, with a dark burgundy gradient drawn on top
+     of it (not beside it) so the existing logo/title/tagline/buttons stay
+     readable over any part of the photo. background-image (not an <img>
+     tag) is used deliberately: a background never participates in layout
+     sizing, so it can never be the cause of horizontal overflow the way
+     an unconstrained <img> with a 1024px intrinsic width could be on a
+     360px viewport. */
+  /* `--theme-hero-bg-image` is only ever set by themeEngine.js, and only
+     once the theme's heroImageUrl has been confirmed loadable — its
+     fallback value here is this exact original photo, so with no active
+     theme (or a theme with no heroImageUrl) the hero looks byte-for-byte
+     the same as before Batch 4. */
+  position: relative;
+  isolation: isolate;
+  background-image: none;
+  overflow: hidden;
+  background-size: cover;
+  background-repeat: no-repeat;
+  /* Biased toward the top of the photo, where the storefront sign sits,
+     and re-tuned per breakpoint below rather than reused as-is — see the
+     mobile override. */
+  background-position: center 20%;
+  color: var(--text-on-dark);
+  padding: 56px 20px 48px;
+  text-align: center;
+  min-height: 78vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Independent hero layers: opacity changes the photograph only; the
+   burgundy readability overlay and all foreground content stay crisp. */
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero::before {
+  z-index: 0;
+  background-image: var(--theme-hero-bg-image, url('/images/hero-storefront.webp'));
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center 20%;
+  opacity: 1;
+}
+.hero::after {
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(38, 7, 7, calc(0.78 * var(--theme-hero-overlay-darkness, 1))) 0%, rgba(58, 13, 13, calc(0.82 * var(--theme-hero-overlay-darkness, 1))) 55%, rgba(38, 7, 7, calc(0.92 * var(--theme-hero-overlay-darkness, 1))) 100%);
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+/* Full-page Decorative Frame (expanded 2026-12-31): three mutually
+   exclusive, hand-drawn presets, selected by `pageFrame` and applied as
+   exactly one body class by ThemeEngine.applyPageFrame (never more than
+   one — see themeEngine.js). Each preset's artwork is one SVG tile
+   (public/images/xmas-*.svg), never tiled radial-gradient circles — a
+   repeating dot pattern is what previously read as a geometric,
+   "LEGO-like" border, which is exactly what this format avoids. All
+   three share this same shell: two `position: fixed`, `pointer-events:
+   none` strips along the top and bottom edges only — still a restrained
+   two-strip frame, never a full enclosing box, so it never competes with
+   the menu content or blocks interaction.
+     - christmas:          xmas-garland.svg          — pine rope, needles, pinecones, berries, warm lights (unchanged from the original fix).
+     - elegant-ornaments:  xmas-frame-ornaments.svg   — a thin gold thread with sparse hanging gold/burgundy baubles.
+     - winter-wonderland:  xmas-frame-winter.svg      — snow-dusted pine sprigs, line-art snowflakes, silver + restrained gold accents. */
+body.theme-page-frame-christmas::after,
+body.theme-page-frame-elegant-ornaments::after,
+body.theme-page-frame-winter-wonderland::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 26px;
+  z-index: 9;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+}
+body.theme-page-frame-christmas::before,
+body.theme-page-frame-elegant-ornaments::before,
+body.theme-page-frame-winter-wonderland::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 30px;
+  z-index: 9;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 top;
+}
+body.theme-page-frame-christmas::before { background-image: url('/images/xmas-garland.svg'); background-size: 150px 30px; filter: drop-shadow(0 2px 5px rgba(38,7,7,.3)); }
+body.theme-page-frame-christmas::after { background-image: url('/images/xmas-garland.svg'); background-size: 160px 26px; filter: drop-shadow(0 -2px 5px rgba(38,7,7,.25)); }
+body.theme-page-frame-elegant-ornaments::before { background-image: url('/images/xmas-frame-ornaments.svg'); background-size: 180px 30px; filter: drop-shadow(0 2px 5px rgba(38,7,7,.3)); }
+body.theme-page-frame-elegant-ornaments::after { background-image: url('/images/xmas-frame-ornaments.svg'); background-size: 190px 26px; filter: drop-shadow(0 -2px 5px rgba(38,7,7,.25)); }
+body.theme-page-frame-winter-wonderland::before { background-image: url('/images/xmas-frame-winter.svg'); background-size: 170px 30px; filter: drop-shadow(0 2px 5px rgba(10,20,26,.35)); }
+body.theme-page-frame-winter-wonderland::after { background-image: url('/images/xmas-frame-winter.svg'); background-size: 180px 26px; filter: drop-shadow(0 -2px 5px rgba(10,20,26,.3)); }
+@media (max-width: 639px) {
+  body.theme-page-frame-christmas::before { height: 22px; background-size: 118px 22px; }
+  body.theme-page-frame-christmas::after { height: 20px; background-size: 122px 20px; }
+  body.theme-page-frame-elegant-ornaments::before { height: 22px; background-size: 140px 22px; }
+  body.theme-page-frame-elegant-ornaments::after { height: 20px; background-size: 148px 20px; }
+  body.theme-page-frame-winter-wonderland::before { height: 22px; background-size: 130px 22px; }
+  body.theme-page-frame-winter-wonderland::after { height: 20px; background-size: 136px 20px; }
+}
+
+@media (max-width: 639px) {
+  .hero {
+    /* A shorter hero on phones keeps the cover-crop's aspect ratio much
+       closer to the source photo's own 16:9, so far less of its width
+       has to be cropped away to fill the viewport — which is what keeps
+       the sign in frame instead of being pushed out to the sides. */
+    min-height: 54vh;
+    background-position: center 12%;
+    padding: 44px 18px 36px;
+  }
+  .hero::before {
+    background-position: center 12%;
+  }
+}
+
+.hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.hero-logo {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--gold);
+  margin-block-end: 18px;
+}
+
+.hero-name {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--gold-light);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.hero-tagline {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  opacity: 0.92;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.hero-headline {
+  margin: 18px 0 0;
+  font-size: 1.05rem;
+  opacity: 0.95;
+  max-width: 360px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Batch 4: a theme's optional heroSubtext. `hidden` by default in the
+   markup, and only ever un-hidden by themeEngine.js when a theme supplies
+   subtext — so with no active theme this element never appears. */
+.hero-subtext {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+  max-width: 340px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.hero-actions {
+  margin-block-start: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.hero-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 13px 26px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+.hero-btn-primary {
+  background: var(--gold);
+  color: var(--primary);
+}
+
+.hero-btn-primary:hover {
+  background: var(--gold-light);
+}
+
+.hero-btn-secondary {
+  background: transparent;
+  color: var(--gold-light);
+  border: 1.5px solid var(--gold);
+}
+
+.hero-btn-secondary:hover {
+  background: rgba(217, 164, 65, 0.12);
+}
+
+.hero-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Restrained interaction feedback — a quick press-in, nothing bouncy. */
+.hero-btn {
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Batch 4: optional "festive" button style — a theme opts into this via
+   `buttonStyle: 'festive'`, which themeEngine.js reflects as a class on
+   <body>. Purely decorative (a gold ring + soft glow); the existing
+   primary/secondary color logic and all click behavior are untouched. */
+body.theme-btn-festive .hero-btn-primary,
+body.theme-btn-festive .hero-btn-secondary {
+  box-shadow: 0 0 0 2px var(--gold-light), 0 2px 10px rgba(217, 164, 65, 0.35);
+}
+
+/* ---------- Section titles (shared) ---------- */
+
+.section-title {
+  text-align: center;
+  font-size: 1.3rem;
+  color: var(--primary);
+  margin: 0 0 20px;
+}
+
+/* ---------- Top Sellers (manually curated, owner-approved enhancement) ----------
+   Positioned directly after the Hero and before Category browsing. A
+   horizontally-scrollable row of the existing product-card markup, so it
+   inherits all existing card styling/behavior and only needs its own
+   section chrome plus the badge below. */
+
+.top-sellers-section {
+  padding: 36px 0 8px;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.top-sellers-intro {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin: -12px 0 20px;
+}
+
+.top-sellers-root {
+  padding: 0 16px;
+}
+
+.top-sellers-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-block-end: 6px;
+  /* Thin, brand-colored scrollbar where supported; invisible elsewhere —
+     never relied on as the only way to scroll (touch/trackpad/arrow keys
+     all work regardless). */
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+
+.top-seller-card {
+  flex: 0 0 auto;
+  width: 62vw;
+  max-width: 230px;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .top-seller-card {
+    width: 220px;
+  }
+}
+
+.badge-bestseller {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--primary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(38, 7, 7, 0.25);
+}
+
+.badge-bestseller-star {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+/* ---------- Category cards ---------- */
+
+.categories-section {
+  padding: 40px 16px;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.category-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.category-card {
+  border: none;
+  padding: 0;
+  background: var(--card-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-on-dark);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.category-card:hover,
+.category-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow), 0 0 0 2px var(--gold), 0 0 16px rgba(217, 164, 65, 0.35);
+}
+
+/* Scroll-reveal entrance (category cards, section titles, the wheel
+   frame). JS toggles .reveal-visible via IntersectionObserver; elements
+   start hidden only when .reveal is present so content never
+   disappears if JS fails to run. prefers-reduced-motion is handled by
+   simply never adding the hidden starting state (see menu.js). */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.category-card-media {
+  /* Bug-fix round (owner-reported): this was previously a CSS
+     background-image on this span, which on some phones rendered the
+     card with only its burgundy background and text — no uploaded
+     image — while the Top Sellers/product cards' real <img> elements on
+     that exact same page, same device, kept working fine. That's the
+     evidence this fix is built on: the <img> technique is the one
+     already proven reliable in this codebase, so the category card now
+     uses it too, instead of a second, less reliable technique for the
+     same job. Layout/dimensions are unchanged (still a 16:9 box with the
+     same fallback), and it still never falls back to a product's image —
+     only this category's own imageUrl, or the monogram fallback below. */
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background-color: var(--secondary);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-card-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.category-card-media-fallback {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  opacity: 0.6;
+}
+
+.category-card-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.category-card-name {
+  font-weight: 700;
+  color: var(--gold-light);
+  font-size: 0.92rem;
+}
+
+.category-card-count {
+  font-size: 0.75rem;
+  color: var(--text-on-dark);
+  opacity: 0.7;
+}
+
+/* ---------- Search ---------- */
+
+.menu-section-wrap {
+  background: var(--bg);
+}
+
+.search-bar-wrap {
+  padding: 18px 14px 0;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 11px 18px;
+  /* 16px (not 0.9rem/14.4px) is a deliberate floor: iOS Safari
+     auto-zooms the whole page in when a text input with a computed
+     font-size under 16px receives focus. That's a real, checkable cause
+     of unwanted mobile zoom even though it fires on focus rather than on
+     first load. */
+  font-size: 16px;
+  background: #fff;
+  color: var(--text-on-light);
+}
+
+.search-input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.search-clear-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ---------- Category nav ---------- */
+
+.category-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 14px;
+  background: var(--secondary);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.category-nav::-webkit-scrollbar {
+  height: 4px;
+}
+
+.cat-pill {
+  flex: 0 0 auto;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold-light);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cat-pill:hover,
+.cat-pill:focus-visible {
+  background: var(--gold);
+  color: var(--primary);
+}
+
+/* ---------- Main / sections ---------- */
+
+.menu-root {
+  padding: 18px 14px 40px;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.menu-section {
+  margin-block-end: 34px;
+  scroll-margin-block-start: 56px;
+}
+
+.menu-section-title {
+  font-size: 1.15rem;
+  color: var(--primary);
+  margin: 0 0 14px;
+  padding-inline-start: 10px;
+  border-inline-start: 4px solid var(--gold);
+}
+
+.menu-section-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  padding-inline-start: 10px;
+}
+
+.menu-state {
+  text-align: center;
+  padding: 60px 16px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.menu-state-error p {
+  margin: 4px 0;
+}
+
+.menu-error-detail {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.retry-btn {
+  margin-block-start: 14px;
+  border: none;
+  background: var(--gold);
+  color: var(--primary);
+  font-weight: 700;
+  padding: 10px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* ---------- Product grid / cards ---------- */
+
+.product-grid {
+  display: grid;
+  /* Two columns down to common small-phone widths (360/390/440px) per the
+     brief, section 5 — one column only where it's genuinely needed (an
+     unusually narrow viewport). */
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 340px) {
+  .product-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Collapsible category products (owner-approved enhancement) ---------- */
+/*
+   The extra, initially-hidden products sit in their own grid, wrapped in
+   a grid-rows container (0fr collapsed / 1fr expanded) with the inner
+   element clipping overflow — this animates smoothly for any amount of
+   content without having to measure pixel heights in JS, and never
+   causes a layout jump because the row simply grows/shrinks in place.
+*/
+.menu-extra-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease;
+}
+
+.menu-extra-wrap.is-expanded {
+  grid-template-rows: 1fr;
+}
+
+.menu-extra-inner {
+  overflow: hidden;
+}
+
+.menu-extra-grid {
+  margin-block-start: 10px;
+}
+
+.show-more-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px auto 0;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 8px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.show-more-btn:hover,
+.show-more-btn:focus-visible {
+  background: var(--gold);
+}
+
+.show-more-btn:active {
+  transform: scale(0.97);
+}
+
+.show-more-icon {
+  display: inline-block;
+  font-size: 0.75rem;
+  line-height: 1;
+  transition: transform 0.25s ease;
+}
+
+.show-more-btn.is-expanded .show-more-icon {
+  transform: rotate(180deg);
+}
+
+.product-card {
+  position: relative;
+  background: var(--card-dark);
+  color: var(--text-on-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  min-width: 0; /* let the grid track actually shrink the card, not overflow it */
+}
+
+.product-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.product-card.is-unavailable {
+  opacity: 0.72;
+}
+
+/* Batch 4: optional "festive-border" card style — a theme opts in via
+   `cardStyle: 'festive-border'`, reflected as a class on <body> by
+   themeEngine.js. Purely a decorative border/glow layered on the existing
+   card rule above; nothing about card layout, content or click behavior
+   changes. */
+body.theme-card-festive-border .product-card {
+  border: 1.5px solid var(--gold);
+  box-shadow: var(--shadow), 0 0 0 1px rgba(217, 164, 65, 0.25);
+}
+
+.product-image-wrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--secondary);
+}
+
+@media (min-width: 480px) {
+  .product-image-wrap {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  background: var(--secondary);
+}
+
+.badge-soldout {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.product-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.product-name {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--gold-light);
+  line-height: 1.25;
+}
+
+.product-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-on-dark);
+  opacity: 0.85;
+  line-height: 1.4;
+}
+
+.fixed-price {
+  font-weight: 700;
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+
+.variant-list,
+.addon-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.variant-list li,
+.addon-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  border-block-end: 1px dashed rgba(248, 243, 234, 0.15);
+  padding-block-end: 4px;
+}
+
+.variant-list li:last-child,
+.addon-list li:last-child {
+  border-block-end: none;
+}
+
+.variant-list li span:last-child {
+  color: var(--gold-light);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-unavailable-row {
+  opacity: 0.6;
+}
+
+.is-unavailable-row em {
+  font-style: normal;
+  color: var(--danger);
+}
+
+.addon-list {
+  margin-block-start: 4px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid rgba(248, 243, 234, 0.15);
+}
+
+.addon-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-block-end: 6px;
+}
+
+.addon-list li span:last-child {
+  color: var(--gold-light);
+  white-space: nowrap;
+}
+
+/* ---------- Footer ---------- */
+
+.menu-footer {
+  background: var(--primary);
+  color: var(--text-on-dark);
+  padding: 20px 16px 26px;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.footer-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 16px;
+  opacity: 0.85;
+  margin-block-end: 10px;
+}
+
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.footer-social a {
+  color: var(--gold-light);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.footer-social a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Quick View modal ---------- */
+
+.qv-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(38, 7, 7, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.qv-modal {
+  position: relative;
+  background: var(--card-dark);
+  color: var(--text-on-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  max-width: 420px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.qv-close {
+  /* Opposite corner from the "Sold Out" badge (which sits
+     inset-inline-end inside .qv-image-wrap at the same block offset) —
+     the two would otherwise land directly on top of each other. */
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(38, 7, 7, 0.7);
+  color: var(--text-on-dark);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qv-close:focus-visible {
+  outline: 2px solid var(--gold);
+}
+
+.qv-image-wrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--secondary);
+}
+
+.qv-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qv-body {
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qv-name {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--gold-light);
+}
+
+.qv-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+
+/* ---------- Recommendation wheel ---------- */
+
+.wheel-section {
+  padding: 48px 16px 56px;
+  max-width: 520px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.wheel-intro {
+  color: var(--text-muted);
+  margin: 0 0 24px;
+  font-size: 0.92rem;
+}
+
+.wheel-stage {
+  position: relative;
+  width: 100%;
+  max-width: 346px;
+  margin-inline: auto;
+  margin-block-end: 24px;
+}
+
+/* The polished outer frame: gold, rounded-square, with a subtle
+   highlight/shadow pair (no heavy gradients) and a ring of small
+   bolt/stud decorations generated in JS (fixed count, so this never
+   depends on how many products there are). */
+.wheel-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  /* A near-circular "squircle" rather than a plain rounded square: at
+     32px on a ~300px+ box the old frame read as a visibly boxy square
+     with large flat gold corners outside the circular wheel face. 42%
+     keeps a faint nod to the frame's cushioned, bolted-case styling
+     while sitting much closer to the wheel's own circular shape, so the
+     frame-to-wheel proportions no longer look oversized/square. */
+  border-radius: 42%;
+  /* Bug-fix round (owner-reported): on some iOS/WebKit builds, a
+     percentage border-radius on a box whose size comes from
+     `aspect-ratio` (rather than an explicit width/height) can fail to
+     clip the box's own gradient background/box-shadow to that rounded
+     shape — the background-clip default of "border-box" is supposed to
+     handle this on its own, but is exactly where that class of WebKit
+     bug shows up, producing a visible flat-cornered square instead of
+     the intended squircle. `overflow: hidden` forces a real clip that
+     doesn't depend on that same code path, so the frame's shape is
+     guaranteed regardless. None of this frame's own content (the bolts,
+     the backing ring, the hub) is ever meant to extend past the frame's
+     own edge, so nothing is lost by actually enforcing that.
+     transform: translateZ(0) promotes this box to its own compositing
+     layer up front, at page load — the standard fix for a second,
+     related WebKit quirk where a layer gets (re)promoted only once an
+     animation starts on a descendant (the spinning canvas, in this
+     case), which can cause a visible one-frame jump/shift right as the
+     spin begins on iOS Safari. Promoting the layer ahead of time means
+     there's no promotion left to happen — and therefore no jump — once
+     the spin starts. */
+  overflow: hidden;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(145deg, var(--gold-light), var(--gold) 55%, var(--rose));
+  box-shadow: var(--shadow), inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -4px 8px rgba(38, 7, 7, 0.3);
+  padding: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-bolts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wheel-bolt {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold-light);
+  box-shadow: 0 0 0 1px rgba(38, 7, 7, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  transform: translate(-50%, -50%);
+}
+
+/* Cream backing ring between the gold frame and the wheel face itself —
+   the layered look from the reference, without copying its colors. */
+.wheel-backing {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px rgba(38, 7, 7, 0.08);
+  padding: 4px;
+  display: flex;
+}
+
+/* A fixed-size, non-rotating circular mask around the canvas. This is
+   the fix for the post-spin mobile zoom/overflow bug: a square element
+   rotated by CSS transform has a bounding box up to ~1.41x its own
+   side at a 45deg angle, which — unclipped — briefly made
+   document.documentElement.scrollWidth exceed the viewport width
+   during every spin (confirmed by measuring scrollWidth across the
+   spin's transition at 360/390/440px). Because this wrapper is the
+   same fixed size as the canvas and never itself rotates,
+   `overflow: hidden` here clips the canvas's rotated corners to this
+   box on every frame, regardless of rotation angle — with zero visual
+   loss, since the wheel's drawn content is already a circle inscribed
+   well inside the canvas's square, nowhere near those corners.
+   (Equivalent fix as the Round C hero background-image: never let
+   ordinary layout flow follow a box that can momentarily exceed the
+   viewport.) */
+.wheel-canvas-mask {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px var(--gold), var(--shadow);
+  /* Same up-front compositing-layer promotion as .wheel-frame, and for
+     the same reason: this is the box that actually clips the rotating
+     canvas, so it's the other place a WebKit "layer promoted only when
+     the animation starts" jump could show up. */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.wheel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Explicit, not relied-on-as-default: the canvas only ever rotates
+     around its exact center (menu.js sets `transform: rotate(...)` and
+     nothing else), so its center must never move. will-change primes
+     the compositing layer for the upcoming transform ahead of the first
+     spin, for the same reason given on .wheel-frame above. */
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* A more polished pin-style pointer: a gold knob with a drop point,
+   fixed at the TOP of the wheel per the brief (the reference image's
+   own pointer sits bottom-right; ours is deliberately relocated). It
+   never rotates — only the canvas beneath it does. */
+.wheel-pointer {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: -10px;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 36px;
+  z-index: 4;
+  filter: drop-shadow(0 2px 3px rgba(38, 7, 7, 0.45));
+}
+
+.wheel-pointer::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 10px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-inline-start: 13px solid transparent;
+  border-inline-end: 13px solid transparent;
+  border-block-start: 24px solid var(--gold);
+}
+
+.wheel-pointer::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 0;
+  transform: translateX(-50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-light);
+}
+
+/* A brief, purely cosmetic "it landed" pulse on the fixed pointer when a
+   spin finishes — never applied under prefers-reduced-motion (JS never
+   adds this class in that case), and it never affects which segment was
+   selected (decided purely by rotation math before this ever runs). */
+@keyframes wheel-pointer-land {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  35% {
+    transform: translateX(-50%) scale(1.22);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+.wheel-pointer-land {
+  animation: wheel-pointer-land 0.42s ease-out;
+}
+
+/* The prominent circular center hub, carrying the official logo
+   (bound to the same settings.logoUrl the hero already uses — never
+   hardcoded — so it always matches whatever logo the owner has
+   configured). It sits on top of, and never rotates with, the wheel
+   face. */
+.wheel-hub {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  width: 30%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--card-dark);
+  box-shadow: 0 0 0 3px var(--gold), 0 0 0 6px rgba(155, 98, 98, 0.45), var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.wheel-hub-logo {
+  width: 88%;
+  height: 88%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.wheel-hub-fallback {
+  font-weight: 700;
+  color: var(--gold-light);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+
+.wheel-note {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0 0 14px;
+}
+
+.wheel-spin-btn {
+  margin-block-end: 20px;
+}
+
+.wheel-result-card {
+  background: var(--card-dark);
+  color: var(--text-on-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  text-align: start;
+}
+
+/* Tasteful winner-reveal: a brief pop/settle, not a bounce. Skipped
+   entirely (see menu.js) under prefers-reduced-motion by never adding
+   this class, rather than relying on the media query alone, so there
+   is no motion to begin with. */
+@keyframes wheelResultPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wheel-result-reveal {
+  animation: wheelResultPop 0.4s ease;
+}
+
+.wheel-result-image {
+  aspect-ratio: 16 / 9;
+}
+
+.wheel-result-desc {
+  margin-block-end: 2px;
+}
+
+.wheel-result-actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 12px 16px;
+  flex-wrap: wrap;
+}
+
+.wheel-result-actions .hero-btn {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (min-width: 480px) {
+  .category-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 640px) {
+  .categories-section {
+    padding: 48px 32px;
+  }
+
+  .menu-root {
+    padding: 22px 32px 48px;
+  }
+
+  .search-bar-wrap {
+    padding: 22px 32px 0;
+  }
+
+  .category-nav {
+    padding: 12px 32px;
+  }
+
+  .menu-footer {
+    padding: 24px 32px 30px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .hero-name {
+    font-size: 2.4rem;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .category-cards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* prefers-reduced-motion: smooth-scroll behaviors (hero buttons, category
+   cards, nav pills) fall back to instant jumps; the wheel's own spin
+   animation is additionally shortened in JS (menu.js). All of this
+   round's new decorative motion (card lift, button press-in,
+   scroll-reveal, winner-reveal pop) is also disabled here — menu.js
+   additionally skips ever adding the .reveal/.wheel-result-reveal
+   classes under reduced motion, so elements simply render in their
+   final state with no transition to begin with, rather than relying
+   on this override alone. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-btn,
+  .category-card,
+  .reveal,
+  .wheel-result-reveal,
+  .wheel-pointer-land,
+  .top-seller-card,
+  .menu-extra-wrap,
+  .show-more-btn,
+  .show-more-icon {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .hero-btn:active:not(:disabled),
+  .category-card:hover,
+  .category-card:focus-visible {
+    transform: none;
+  }
+}
+
+/* ---------- Batch 4: Seasonal Theme — decorative effect canvas ----------
+   Fixed, full-viewport, and `pointer-events: none` so it can never
+   intercept a tap/click/scroll — snowfall/confetti/sparkle are purely
+   decorative. themeEffects.js only ever draws on this canvas when a
+   theme's effect is something other than 'none' (and reduced motion
+   isn't requested); otherwise it stays an empty, invisible, zero-cost
+   element exactly as it is today.
+
+   Layering (Batch 4 remediation — the previous `z-index: 2147483647`
+   placed the canvas above literally everything, including the Quick View
+   modal and the sticky category nav, which contradicted this file's own
+   original intent): this project's existing stacking order, highest
+   first, is the Quick View overlay (`.qv-overlay`, z-index: 100), the
+   sticky category nav (`.category-nav`, z-index: 10), then ordinary
+   in-flow page content (hero, product cards, the spin wheel — all
+   z-index: auto). `z-index: 5` sits in the gap between those: the effect
+   paints over ordinary page content (so it's actually visible, the way
+   falling snow or confetti would be) while staying strictly below both
+   the nav and the Quick View modal, so neither is ever visually covered. */
+#theme-effect-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Belt-and-suspenders: themeEffects.js itself already refuses to mount
+     any effect under reduced motion, so this canvas is already empty —
+     this rule just guarantees it can never visually appear even if a
+     future effect implementation forgets that check. */
+  #theme-effect-canvas {
+    display: none;
+  }
+}
+
+/* Shared fallback treatment for unavailable uploaded images. */
+.image-load-fallback { object-fit: contain !important; background: #f3ede2; }
+
+
+/* ---------- Christmas 2027 premium decorative details ---------- */
+/* Christmas Remediation (2026-12-31): a small hand-drawn evergreen sprig +
+   pinecone + berries + light (public/images/xmas-corner-sprig.svg),
+   replacing the previous stacked-radial-gradient "berry cluster" version,
+   which read as flat colored dots rather than a sprig. One pseudo-element
+   is enough for the whole motif now, so the separate ::after bow blob is
+   removed entirely (see the mobile override below for the matching
+   change). Still purely decorative: every existing product card's
+   markup, dimensions and click target stay untouched. */
+body.theme-card-festive-border .product-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 3px;
+  inset-inline-end: 5px;
+  width: 52px;
+  height: 36px;
+  pointer-events: none;
+  background-image: url('/images/xmas-corner-sprig.svg');
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.4));
+}
+/* Winter Specials transition plaque between the hero and featured menu. */
+/* Shared structure for all three Full-page Decorative Frame presets —
+   identical layout/behavior, only the palette and artwork below differ
+   per preset. Keeping one shared block (rather than tripling it) is what
+   guarantees switching presets can never leave two different frames'
+   decorations overlapping: every rule here keys off whichever single
+   `theme-page-frame-*` class ThemeEngine.applyPageFrame most recently
+   added, and there is never more than one such class on <body> at a time. */
+.christmas-season-divider { display: none; }
+body.theme-page-frame-christmas .christmas-season-divider,
+body.theme-page-frame-elegant-ornaments .christmas-season-divider,
+body.theme-page-frame-winter-wonderland .christmas-season-divider {
+  display: flex;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: -18px auto 8px;
+  padding: 10px 24px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 4px;
+  font: 600 .82rem/1.3 Georgia, serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+body.theme-page-frame-christmas .top-sellers-section,
+body.theme-page-frame-elegant-ornaments .top-sellers-section,
+body.theme-page-frame-winter-wonderland .top-sellers-section { padding-top: 24px; }
+/* Footer gets one restrained decorative crown matching the active preset. */
+body.theme-page-frame-christmas .menu-footer,
+body.theme-page-frame-elegant-ornaments .menu-footer,
+body.theme-page-frame-winter-wonderland .menu-footer {
+  position: relative;
+  isolation: isolate;
+  padding-top: 48px;
+}
+body.theme-page-frame-christmas .menu-footer::before,
+body.theme-page-frame-elegant-ornaments .menu-footer::before,
+body.theme-page-frame-winter-wonderland .menu-footer::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 30px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 top;
+}
+body.theme-page-frame-christmas .footer-contact, body.theme-page-frame-christmas .footer-social,
+body.theme-page-frame-elegant-ornaments .footer-contact, body.theme-page-frame-elegant-ornaments .footer-social,
+body.theme-page-frame-winter-wonderland .footer-contact, body.theme-page-frame-winter-wonderland .footer-social { position: relative; z-index: 1; }
+body.theme-page-frame-christmas .menu-footer::after,
+body.theme-page-frame-elegant-ornaments .menu-footer::after,
+body.theme-page-frame-winter-wonderland .menu-footer::after {
+  content: "CHRISTMAS 2027  ·  MADE WITH WARMTH";
+  display: block;
+  margin: 22px auto 0;
+  font: 600 .65rem/1.5 Georgia,serif;
+  letter-spacing: .2em;
+  text-align: center;
+}
+
+/* Preset 1 — Christmas Garland: warm evergreen + gold (unchanged palette). */
+body.theme-page-frame-christmas .christmas-season-divider {
+  color: #f4dfb1;
+  background: linear-gradient(135deg, #260707, #4a1715 55%, #260707);
+  border: 1px solid rgba(217,164,65,.82);
+  box-shadow: 0 7px 20px rgba(38,7,7,.2), inset 0 0 0 2px rgba(217,164,65,.12);
+}
+body.theme-page-frame-christmas .christmas-season-divider::before,
+body.theme-page-frame-christmas .christmas-season-divider::after { content: "✦"; color: #d9a441; font-size: .85rem; }
+body.theme-page-frame-christmas .menu-footer { border-top: 1px solid rgba(217,164,65,.55); background: linear-gradient(180deg, #35100f 0%, #260707 100%); }
+body.theme-page-frame-christmas .menu-footer::before { background-image: url('/images/xmas-garland.svg'); background-size: 140px 30px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+body.theme-page-frame-christmas .menu-footer::after { color: rgba(241,210,138,.72); }
+body.theme-page-frame-christmas .wheel-frame { outline: 2px solid rgba(217,164,65,.42); outline-offset: 5px; }
+body.theme-page-frame-christmas .wheel-hub { outline: 2px dotted rgba(241,210,138,.75); outline-offset: 3px; }
+
+/* Preset 2 — Elegant Christmas Ornaments: restrained gold thread + burgundy/gold baubles, no evergreen. */
+body.theme-page-frame-elegant-ornaments .christmas-season-divider {
+  color: #f4e7c6;
+  background: linear-gradient(135deg, #2c0d10, #5a1c22 55%, #2c0d10);
+  border: 1px solid rgba(217,164,65,.7);
+  box-shadow: 0 7px 20px rgba(44,13,16,.2), inset 0 0 0 2px rgba(217,164,65,.1);
+}
+body.theme-page-frame-elegant-ornaments .christmas-season-divider::before,
+body.theme-page-frame-elegant-ornaments .christmas-season-divider::after { content: "❖"; color: #e3bd6a; font-size: .8rem; }
+body.theme-page-frame-elegant-ornaments .menu-footer { border-top: 1px solid rgba(217,164,65,.5); background: linear-gradient(180deg, #38141a 0%, #260b0d 100%); }
+body.theme-page-frame-elegant-ornaments .menu-footer::before { background-image: url('/images/xmas-frame-ornaments.svg'); background-size: 160px 30px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+body.theme-page-frame-elegant-ornaments .menu-footer::after { color: rgba(227,189,106,.75); }
+body.theme-page-frame-elegant-ornaments .wheel-frame { outline: 1px solid rgba(227,189,106,.5); outline-offset: 5px; }
+body.theme-page-frame-elegant-ornaments .wheel-hub { outline: 1px solid rgba(227,189,106,.65); outline-offset: 3px; }
+
+/* Preset 3 — Winter Wonderland: icy-white/silver with restrained gold, no evergreen/berries. */
+body.theme-page-frame-winter-wonderland .christmas-season-divider {
+  color: #eef5f6;
+  background: linear-gradient(135deg, #16242c, #22404b 55%, #16242c);
+  border: 1px solid rgba(201,214,221,.7);
+  box-shadow: 0 7px 20px rgba(10,20,26,.25), inset 0 0 0 2px rgba(201,214,221,.12);
+}
+body.theme-page-frame-winter-wonderland .christmas-season-divider::before,
+body.theme-page-frame-winter-wonderland .christmas-season-divider::after { content: "❄"; color: #dcebee; font-size: .8rem; }
+body.theme-page-frame-winter-wonderland .menu-footer { border-top: 1px solid rgba(201,214,221,.5); background: linear-gradient(180deg, #16242c 0%, #0e1a20 100%); }
+body.theme-page-frame-winter-wonderland .menu-footer::before { background-image: url('/images/xmas-frame-winter.svg'); background-size: 150px 30px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+body.theme-page-frame-winter-wonderland .menu-footer::after { color: rgba(220,235,238,.78); }
+body.theme-page-frame-winter-wonderland .wheel-frame { outline: 2px solid rgba(201,214,221,.45); outline-offset: 5px; }
+body.theme-page-frame-winter-wonderland .wheel-hub { outline: 2px dotted rgba(220,235,238,.75); outline-offset: 3px; }
+
+@media (max-width: 639px) {
+  body.theme-page-frame-christmas .christmas-season-divider,
+  body.theme-page-frame-elegant-ornaments .christmas-season-divider,
+  body.theme-page-frame-winter-wonderland .christmas-season-divider { margin-top: -12px; padding: 9px 12px; font-size: .68rem; letter-spacing: .08em; }
+  body.theme-card-festive-border .product-card::before { transform: scale(.82); transform-origin: top right; }
+  body.theme-page-frame-christmas .menu-footer,
+  body.theme-page-frame-elegant-ornaments .menu-footer,
+  body.theme-page-frame-winter-wonderland .menu-footer { padding-top: 40px; }
+}
+
+
+/* A restrained evergreen/gold accent on the existing product cards.
+   Product markup, image sizing, price/variant layout and click behavior
+   remain unchanged. */
+body.theme-card-festive-border .product-card {
+  border-color: rgba(217, 164, 65, .88);
+  box-shadow: var(--shadow), 0 0 0 1px rgba(217, 164, 65, .18), 0 7px 18px rgba(38, 7, 7, .12);
+}
+body.theme-card-festive-border .product-card .product-name {
+  text-shadow: 0 1px 8px rgba(217, 164, 65, .16);
+}
+body.theme-card-festive-border .top-sellers-section .section-title::before,
+body.theme-card-festive-border .top-sellers-section .section-title::after {
+  content: "✦";
+  display: inline-block;
+  margin-inline: 9px;
+  color: var(--gold);
+  font-size: .78em;
+  vertical-align: .12em;
+}
+
+/* Keep the established spin-wheel mechanics and center logo untouched;
+   only enhance the existing frame and hub finish while the seasonal
+   theme is active. */
+body.theme-card-festive-border .wheel-frame {
+  border: 2px solid rgba(217, 164, 65, .9);
+  box-shadow: 0 0 0 4px rgba(38, 7, 7, .10), 0 0 0 7px rgba(217, 164, 65, .24), 0 12px 28px rgba(38, 7, 7, .2);
+}
+body.theme-card-festive-border .wheel-hub {
+  box-shadow: 0 0 0 3px var(--gold-light), 0 0 0 7px rgba(46, 116, 73, .72), 0 0 0 10px rgba(165, 43, 50, .28), var(--shadow);
+}
+body.theme-card-festive-border .wheel-spin-btn {
+  box-shadow: 0 0 0 2px var(--gold-light), 0 4px 14px rgba(217, 164, 65, .28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-card-festive-border .product-card,
+  body.theme-page-frame-christmas::before,
+  body.theme-page-frame-christmas::after {
+    scroll-behavior: auto;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+
+/* Independent Spin Wheel theme presets. These presets style only the
+   wheel presentation; wheel selection, canvas math and interactions stay
+   owned by menu.js and are intentionally untouched. */
+body.theme-wheel-christmas-wreath .wheel-frame {
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8f3ea 58%, #1f4b35 60%, #153523 72%, #d9a441 74%, #7b1e25 80%, #d9a441 84%);
+  box-shadow: 0 0 0 3px #d9a441, 0 0 0 8px rgba(31,75,53,.28), 0 12px 28px rgba(38,7,7,.24);
+}
+body.theme-wheel-christmas-wreath .wheel-backing { background: #f8f3ea; }
+body.theme-wheel-christmas-wreath .wheel-hub {
+  border: 5px solid #1f4b35;
+  box-shadow: 0 0 0 3px #d9a441, 0 0 18px rgba(217,164,65,.35);
+}
+body.theme-wheel-christmas-wreath .wheel-spin-btn {
+  border: 1px solid #d9a441;
+  box-shadow: 0 4px 14px rgba(38,7,7,.25), inset 0 1px rgba(255,255,255,.18);
+}
+
+body.theme-wheel-golden-christmas .wheel-frame {
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8f3ea 62%, #d9a441 63%, #f1d28a 70%, #9b6a1c 76%, #d9a441 82%);
+  box-shadow: 0 0 0 4px #f1d28a, 0 0 0 7px rgba(217,164,65,.35), 0 12px 30px rgba(38,7,7,.22);
+}
+body.theme-wheel-golden-christmas .wheel-backing { background: #fff8e9; }
+body.theme-wheel-golden-christmas .wheel-hub {
+  border: 5px double #d9a441;
+  box-shadow: 0 0 0 3px #fff0c8, 0 0 20px rgba(217,164,65,.45);
+}
+body.theme-wheel-golden-christmas .wheel-spin-btn {
+  border: 2px solid #f1d28a;
+  box-shadow: 0 0 0 2px #9b6a1c, 0 5px 16px rgba(38,7,7,.25);
+}
+
+body.theme-wheel-winter-wonderland .wheel-frame {
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8f3ea 62%, #b9d7e8 64%, #eaf6fb 72%, #6d9bb5 78%, #d9eaf2 84%);
+  box-shadow: 0 0 0 4px #d9eaf2, 0 0 0 8px rgba(109,155,181,.28), 0 12px 28px rgba(16,40,58,.2);
+}
+body.theme-wheel-winter-wonderland .wheel-backing { background: #f5fbff; }
+body.theme-wheel-winter-wonderland .wheel-hub {
+  border: 5px solid #8bb9d0;
+  box-shadow: 0 0 0 3px #eaf6fb, 0 0 18px rgba(139,185,208,.5);
+}
+body.theme-wheel-winter-wonderland .wheel-spin-btn {
+  border: 1px solid #d9eaf2;
+  box-shadow: 0 0 0 2px #6d9bb5, 0 5px 16px rgba(16,40,58,.2);
+}
+
+body.theme-wheel-elegant-burgundy .wheel-frame {
+  border-radius: 50%;
+  background: radial-gradient(circle, #f8f3ea 64%, #3a0d0d 66%, #260707 75%, #d9a441 78%, #3a0d0d 84%);
+  box-shadow: 0 0 0 3px #d9a441, 0 0 0 7px rgba(58,13,13,.35), 0 12px 28px rgba(38,7,7,.25);
+}
+body.theme-wheel-elegant-burgundy .wheel-backing { background: #f8f3ea; }
+body.theme-wheel-elegant-burgundy .wheel-hub {
+  border: 5px double #d9a441;
+  box-shadow: 0 0 0 3px #3a0d0d, 0 0 18px rgba(217,164,65,.3);
+}
+body.theme-wheel-elegant-burgundy .wheel-spin-btn {
+  border: 1px solid #d9a441;
+  box-shadow: 0 0 0 2px rgba(217,164,65,.25), 0 5px 16px rgba(38,7,7,.24);
+}
